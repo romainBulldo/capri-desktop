@@ -136,7 +136,8 @@ function createOverlay() {
     focusable: false,
     hasShadow: false,
     alwaysOnTop: true,
-    type: process.platform === 'win32' ? 'toolbar' : undefined,
+    // macOS 'panel': floats above full-screen apps and shows on every desktop (Electron docs)
+    type: process.platform === 'win32' ? 'toolbar' : process.platform === 'darwin' ? 'panel' : undefined,
     show: false,
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload.js'),
