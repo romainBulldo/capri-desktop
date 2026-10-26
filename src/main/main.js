@@ -90,17 +90,35 @@ function targetDisplay() {
 
 // Her window: the work area, or the whole screen while she rests on the taskbar (her legs hang
 // over it). `gap`: how much of her window is below the top of the taskbar (0, or its height).
+// Journal de mise au point (port Mac) : ce que la fenêtre demande et ce qu'elle obtient vraiment.
+function mlog(what, data) {
+  try { fs.appendFileSync(path.join(ROOT, 'capri.log'), `${new Date().toISOString()} ${what} ${JSON.stringify(data)}\n`); } catch {}
+}
+
 function overlayArea() {
   const { workArea, bounds } = targetDisplay();
-  const area = config.load().rest === 'taskbar' ? bounds : workArea;
-  return { area, gap: area.y + area.height - (workArea.y + workArea.height) };
+  const taskbar = config.load().rest === 'taskbar';
+  let area = taskbar ? bounds : workArea;
+  let gap = area.y + area.height - (workArea.y + workArea.height);
+  // macOS with the Dock hidden: nothing to sit on, so a ledge 70 px above the bottom edge instead
+  if (taskbar && process.platform === 'darwin' && gap === 0) { area = workArea; gap = 70; }
+  return { area, gap };
 }
 
 function fitOverlay() {
   if (!overlay) return;
   const { area, gap } = overlayArea();
+  const before = overlay.getBounds();
+  // macOS: a non-resizable window may refuse a new size; let it resize for the move
+  if (process.platform === 'darwin') overlay.setResizable(true);
   overlay.setBounds(area);
+  if (process.platform === 'darwin') overlay.setResizable(false);
   overlay.webContents.send('overlay:resize', { width: area.width, height: area.height, gap });
+  mlog('fitOverlay', {
+    displays: screen.getAllDisplays().map((d) => ({ id: d.id, bounds: d.bounds, workArea: d.workArea, scale: d.scaleFactor })),
+    target: targetDisplay().id, asked: area, gap, before, after: overlay.getBounds(),
+  });
+  setTimeout(() => mlog('fitOverlay+500ms', { after: overlay?.getBounds() }), 500);
 }
 
 function createOverlay() {
@@ -545,6 +563,7 @@ function registerIpc() {
   // typing to her: the overlay takes the keyboard while the chat is open, and gives it back after
   ipcMain.on('overlay:focus', (_e, on) => {
     if (!overlay) return;
+    mlog('focus', { on: Boolean(on), focusable: overlay.focusable, focused: overlay.isFocused() });
     overlay.setFocusable(Boolean(on));
     if (on) overlay.focus();
     else overlay.blur();
