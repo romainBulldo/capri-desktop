@@ -43,12 +43,13 @@ function startWindowWatch({ overlay, onUpdate }) {
     }
     if (snap.err) { wlog('error', snap); return; }
     if (overlay.isDestroyed()) return;
-    if (snaps++ % 25 === 0) wlog('snapshot', { n: snaps, fg: snap.fg, wins: (snap.wins || []).length, first: (snap.wins || [])[0] });
+    snaps++;
     const bounds = overlay.getBounds();
     const wins = (snap.wins || [])
       .map((w) => toOverlay(w, bounds))
       // only what overlaps Capri's screen
       .filter((w) => w.x < bounds.width && w.x + w.w > 0 && w.y < bounds.height && w.y + w.h > 0);
+    if (snaps <= 400) wlog('wins', { fg: snap.fg, all: (snap.wins || []).length, onScreen: wins.map((w) => [w.id, w.x, w.y, w.w, w.h, w.max]) });
     onUpdate({ fg: snap.fg, wins });
   };
 
