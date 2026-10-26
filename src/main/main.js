@@ -149,6 +149,8 @@ function createOverlay() {
   });
 
   overlay.setAlwaysOnTop(true, 'screen-saver');
+  // macOS: she follows you across desktops (Spaces) and shows above full-screen apps
+  if (process.platform === 'darwin') overlay.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   overlay.setIgnoreMouseEvents(true, { forward: true });
   // Mac port: what the display side says (errors included) goes to capri.log
   overlay.webContents.on('console-message', (_e, a, b, c, d) => {
