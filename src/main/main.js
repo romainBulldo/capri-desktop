@@ -150,6 +150,13 @@ function createOverlay() {
 
   overlay.setAlwaysOnTop(true, 'screen-saver');
   overlay.setIgnoreMouseEvents(true, { forward: true });
+  // Mac port: what the display side says (errors included) goes to capri.log
+  overlay.webContents.on('console-message', (_e, a, b, c, d) => {
+    const m = a && typeof a === 'object' ? a : { level: a, message: b, lineNumber: c, sourceId: d };
+    mlog('console', { level: m.level, message: String(m.message).slice(0, 600), line: m.lineNumber, src: String(m.sourceId || '').split('/').pop() });
+  });
+  overlay.webContents.on('render-process-gone', (_e, details) => mlog('render-process-gone', details));
+  overlay.webContents.on('did-fail-load', (_e, code, desc) => mlog('did-fail-load', { code, desc }));
   overlay.loadURL('capri://app/src/renderer/index.html');
   // always shown: put away, she's still there as her biochip in the corner. Sized again first:
   // Windows keeps a new window inside the work area, and resting on the taskbar it covers it too.
