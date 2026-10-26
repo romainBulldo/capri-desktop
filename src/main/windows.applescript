@@ -96,7 +96,7 @@ on getSnapshot()
 
       return "{\"fg\":\"" & fgId & "\",\"wins\":[" & winsJson & "]}"
     end tell
-  on error
-    return ""
+  on error errMsg number errNum
+    return "{\"err\":\"" & errMsg & "\",\"num\":" & errNum & "}"
   end try
 end getSnapshot

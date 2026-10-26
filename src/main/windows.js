@@ -8,6 +8,9 @@ const path = require('node:path');
 const readline = require('node:readline');
 const { spawn } = require('node:child_process');
 const { screen } = require('electron');
+const fs = require('node:fs');
+const LOG = path.join(__dirname, '..', '..', 'capri.log');
+const wlog = (what, data) => { try { fs.appendFileSync(LOG, `${new Date().toISOString()} windows:${what} ${JSON.stringify(data)}\n`); } catch {} };
 
 // in the installed app scripts sit next to the app archive (asarUnpack)
 const SCRIPT_WIN = path.join(__dirname, 'windows.ps1').replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
@@ -29,14 +32,18 @@ function startWindowWatch({ overlay, onUpdate }) {
     return { id: win.id, x: win.x - bounds.x, y: win.y - bounds.y, w: win.w, h: win.h, max: win.max };
   };
 
+  let snaps = 0;
   const handleLine = (line) => {
     let snap;
     try {
       snap = JSON.parse(line);
     } catch {
+      wlog('raw', String(line).slice(0, 300));
       return;
     }
+    if (snap.err) { wlog('error', snap); return; }
     if (overlay.isDestroyed()) return;
+    if (snaps++ % 25 === 0) wlog('snapshot', { n: snaps, fg: snap.fg, wins: (snap.wins || []).length, first: (snap.wins || [])[0] });
     const bounds = overlay.getBounds();
     const wins = (snap.wins || [])
       .map((w) => toOverlay(w, bounds))
@@ -69,7 +76,9 @@ function startWindowWatch({ overlay, onUpdate }) {
       });
     }
 
-    child.on('exit', () => {
+    child.on('error', (err) => wlog('spawn-error', { message: err.message }));
+    child.on('exit', (code, signal) => {
+      wlog('exit', { code, signal, restarts });
       child = null;
       if (!stopped && restarts++ < 5) setTimeout(start, 3000);
     });

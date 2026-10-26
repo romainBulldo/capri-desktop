@@ -134,12 +134,15 @@ export class Capri {
   }
 
   setView(w, h, floor = h) {
+    const changed = this.view.w !== w || this.view.h !== h;
     this.view = { w, h, floor };
     if (this.stance === 'stand') {
       this.pos.x = clamp(this.pos.x, 60, w - 60);
       this.pos.y = clamp(this.pos.y, SPRITE.height * this.scale, floor - 4);
     }
     this.place();
+    // another screen (her menu): back to her corner there, if she's not in the middle of something
+    if (changed && this.mode === 'idle' && !this.busy && !this.hidden) this.goHome();
   }
 
   get upside() {
